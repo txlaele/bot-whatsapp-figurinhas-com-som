@@ -1,5 +1,5 @@
 import { mkdtemp, readdir, rm, stat } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join, sep } from 'node:path';
 import { TEMP_DIR } from './paths.js';
 import { config } from '../config/env.js';
 import { logger } from './logger.js';
@@ -9,7 +9,7 @@ export async function createJobDir() {
 }
 
 export async function removeJobDir(path) {
-  if (!path || !path.startsWith(`${TEMP_DIR}\`) && !path.startsWith(`${TEMP_DIR}/`)) return;
+  if (!path || !path.startsWith(`${TEMP_DIR}${sep}`)) return;
   await rm(path, { recursive: true, force: true });
 }
 
