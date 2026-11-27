@@ -14,4 +14,4 @@ COPY . .
 RUN mkdir -p temp
 
 EXPOSE 10000
-CMD ["npm", "start"]
+CMD ["node", "src/index.js"]
