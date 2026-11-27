@@ -21,6 +21,16 @@ function commandOwner(canonicalSender) {
   return config.ownerNumbers.includes(jidDigits(canonicalSender));
 }
 
+function isOwnerSelfChatMessage(message, sock) {
+  const key = message.key;
+  const remoteJid = key?.remoteJid || '';
+  if (!key?.fromMe || remoteJid.endsWith('@g.us')) return false;
+
+  const ownNumber = jidDigits(sock.user?.id || '');
+  if (!ownNumber) return false;
+  return [remoteJid, key.remoteJidAlt || ''].some((jid) => jidDigits(jid) === ownNumber);
+}
+
 export function createMessageHandler({ queue, bannedUsers, groups, startedAt }) {
   const cooldowns = new Map();
   const seen = new Set();
@@ -63,7 +73,8 @@ export function createMessageHandler({ queue, bannedUsers, groups, startedAt }) 
     if (update.type !== 'notify') return;
     for (const message of update.messages || []) {
       const key = message.key;
-      if (!key?.remoteJid || key.fromMe || key.remoteJid === 'status@broadcast') continue;
+      const selfChatMessage = isOwnerSelfChatMessage(message, sock);
+      if (!key?.remoteJid || (key.fromMe && !selfChatMessage) || key.remoteJid === 'status@broadcast') continue;
       if (isStale(message)) continue;
       const dedupeKey = `${key.remoteJid}:${key.id || ''}`;
       if (seen.has(dedupeKey)) continue;

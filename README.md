@@ -76,7 +76,7 @@ cp .env.example .env       # Windows PowerShell: Copy-Item .env.example .env
 npm start
 ```
 
-No modo QR local, abra `http://localhost:10000/pair` depois de definir `QR_VIEW_USER` e `QR_VIEW_PASSWORD`; a página é protegida por autenticação HTTP Basic. Para código de pareamento, configure `AUTH_MODE=pairing` e `PHONE_NUMBER` com DDI + DDD + número, sem `+`, e siga o código mostrado no terminal.
+No modo QR local, abra `http://localhost:10000/pair` depois de definir `QR_VIEW_USER` e `QR_VIEW_PASSWORD`; a página é protegida por autenticação HTTP Basic. Você também pode enviar os comandos no chat consigo mesmo (“Você”): só comandos enviados pela própria conta nesse chat privado são aceitos. Para código de pareamento, configure `AUTH_MODE=pairing` e `PHONE_NUMBER` com DDI + DDD + número, sem `+`, e siga o código mostrado no terminal.
 
 ## Deploy como Web Service no Render
 
@@ -127,4 +127,3 @@ O handler ignora eventos históricos (`append`) e mensagens com mais de cinco mi
 - A autenticação usa `useMultiFileAuthState`, adequada para um bot simples. Para operação de produção com maior volume, substitua por armazenamento persistente próprio.
 - O handler reconhece os JIDs alternativos LID/telefone do Baileys v7 quando vêm na mensagem e consulta o mapa local de LIDs para checar dono e bloqueios.
 - Baileys é uma biblioteca não oficial baseada no protocolo WhatsApp Web. Evite automação em massa ou mensagens sem consentimento; o broadcast deste exemplo é limitado aos grupos em que o bot recebeu comandos.
-\n
