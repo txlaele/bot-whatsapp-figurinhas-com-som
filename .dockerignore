@@ -3,6 +3,7 @@ node_modules
 .env
 auth_info
 data/*.json
+data/sticker-packs
 temp/*
 !temp/.gitkeep
 npm-debug.log*

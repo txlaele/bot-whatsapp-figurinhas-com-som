@@ -69,3 +69,39 @@ export class GroupStore {
     await writeJsonAtomic(this.#path, this.list());
   }
 }
+
+export class JsonDocumentStore {
+  #path;
+  #data = {};
+  #saveQueue = Promise.resolve();
+
+  constructor(path) { this.#path = path; }
+
+  async load() {
+    const value = await readJson(this.#path, {});
+    this.#data = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+  }
+
+  get(key, fallback = undefined) {
+    return Object.hasOwn(this.#data, key) ? this.#data[key] : fallback;
+  }
+
+  async set(key, value) {
+    this.#data[key] = value;
+    await this.#save();
+    return value;
+  }
+
+  async delete(key) {
+    if (!Object.hasOwn(this.#data, key)) return false;
+    delete this.#data[key];
+    await this.#save();
+    return true;
+  }
+
+  async #save() {
+    const snapshot = structuredClone(this.#data);
+    this.#saveQueue = this.#saveQueue.catch(() => {}).then(() => writeJsonAtomic(this.#path, snapshot));
+    return this.#saveQueue;
+  }
+}

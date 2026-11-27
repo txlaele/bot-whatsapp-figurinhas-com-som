@@ -44,6 +44,13 @@ export const config = Object.freeze({
   broadcastDelayMs: intFromEnv('BROADCAST_DELAY_MS', 1500, { min: 250, max: 60000 }),
   ffmpegPath: process.env.FFMPEG_PATH || undefined,
   ffprobePath: process.env.FFPROBE_PATH || undefined,
+  espeakPath: process.env.ESPEAK_PATH || 'espeak-ng',
+  removeBgApiKey: process.env.REMOVE_BG_API_KEY || '',
+  openAiApiKey: process.env.OPENAI_API_KEY || '',
+  transcriptionModel: process.env.TRANSCRIPTION_MODEL || 'gpt-4o-mini-transcribe',
+  supportNumber: (process.env.SUPPORT_NUMBER || '').replace(/\D/g, ''),
+  premiumUrl: process.env.PREMIUM_URL || '',
+  donationPixKey: process.env.DONATION_PIX_KEY || '',
 });
 
 if (config.authMode === 'pairing' && !config.phoneNumber) {

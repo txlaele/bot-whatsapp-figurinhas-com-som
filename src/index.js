@@ -6,13 +6,15 @@ import { createMessageHandler } from './handlers/message-handler.js';
 import { logger } from './utils/logger.js';
 import { AUTH_DIR, ensureDirectories, resolveDataFile } from './utils/paths.js';
 import { WorkQueue } from './utils/queue.js';
-import { JsonSetStore, GroupStore } from './utils/store.js';
+import { JsonSetStore, GroupStore, JsonDocumentStore } from './utils/store.js';
+import { startReminderScheduler } from './commands/utilities.js';
 import { startTempCleanup } from './utils/temp.js';
 import { startHttpServer } from './server.js';
 
 const queue = new WorkQueue(config.maxConcurrentJobs, config.maxQueuedJobs);
 const bannedUsers = new JsonSetStore(resolveDataFile('banned-users.json'));
 const groups = new GroupStore(resolveDataFile('active-groups.json'));
+const commandState = new JsonDocumentStore(resolveDataFile('command-state.json'));
 const startedAt = Date.now();
 let reconnectTimer = null;
 let reconnectAttempt = 0;
@@ -28,11 +30,12 @@ const httpServer = startHttpServer({
 });
 
 await ensureDirectories();
-await Promise.all([bannedUsers.load(), groups.load()]);
+await Promise.all([bannedUsers.load(), groups.load(), commandState.load()]);
 startTempCleanup();
 
 if (config.ownerNumbers.length === 0) logger.warn('OWNER_NUMBER não está configurado; comandos administrativos ficam indisponíveis.');
-const handleUpsert = createMessageHandler({ queue, bannedUsers, groups, startedAt });
+const handleUpsert = createMessageHandler({ queue, bannedUsers, groups, stateStore: commandState, startedAt });
+startReminderScheduler(commandState, () => whatsappStatus === 'connected' ? activeSocket : null, logger);
 
 function reconnectDelay() {
   const base = Math.min(60_000, 1000 * (2 ** Math.min(reconnectAttempt, 6)));

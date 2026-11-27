@@ -26,7 +26,8 @@ bot-fig-whatsapp/
     │   ├── admin.js
     │   ├── audio.js
     │   ├── menu.js
-    │   └── stickers.js
+    │   ├── stickers.js
+    │   └── utilities.js
     ├── config/
     │   └── env.js
     ├── handlers/
@@ -35,6 +36,8 @@ bot-fig-whatsapp/
         ├── logger.js
         ├── media.js
         ├── message.js
+        ├── downloader.js
+        ├── http.js
         ├── paths.js
         ├── queue.js
         ├── sound-sticker.js
@@ -46,7 +49,8 @@ bot-fig-whatsapp/
 
 - Node.js 20.9 ou superior.
 - FFmpeg e ffprobe instalados e acessíveis no `PATH`.
-- O FFmpeg precisa dos encoders `libwebp_anim`, `libx264`, `libmp3lame` e `libopus` para todos os comandos.
+- O FFmpeg precisa dos encoders `libwebp_anim`, `libx264`, `libmp3lame` e `libopus` para os comandos de mídia.
+- `yt-dlp` habilita downloads e pesquisas do YouTube/redes sociais; `espeak-ng` habilita texto para voz.
 - Este projeto usa `sharp` para imagens; ImageMagick e Canvas não precisam ser instalados.
 
 ### Windows
@@ -54,7 +58,9 @@ bot-fig-whatsapp/
 1. Instale Node.js LTS pelo instalador oficial.
 2. Instale FFmpeg por um gerenciador como `winget install Gyan.FFmpeg` ou baixe uma build que inclua os encoders listados acima.
 3. Adicione a pasta `bin` do FFmpeg ao `PATH`. Se preferir, preencha `FFMPEG_PATH` e `FFPROBE_PATH` no `.env` com os caminhos dos executáveis.
-4. Abra um terminal novo e confirme `ffmpeg -version` e `ffprobe -version`.
+4. Instale o `yt-dlp` com `py -m pip install --user yt-dlp` e confirme que ele está no `PATH`.
+5. Para `!falar`, instale e adicione o eSpeak NG ao `PATH`; se necessário, preencha `ESPEAK_PATH` com o executável.
+6. Abra um terminal novo e confirme `ffmpeg -version`, `ffprobe -version` e `yt-dlp --version`.
 
 Para usar ImageMagick em uma adaptação própria, instale o pacote oficial no Windows ou `sudo apt install imagemagick` no Ubuntu/Debian. Esta implementação não chama ImageMagick. O módulo `canvas` também não é necessário: `sharp` fornece os recursos de desenho e conversão usados aqui e normalmente inclui os binários de `libvips` nos pacotes do npm.
 
@@ -62,7 +68,8 @@ Para usar ImageMagick em uma adaptação própria, instale o pacote oficial no W
 
 ```bash
 sudo apt update
-sudo apt install -y nodejs npm ffmpeg
+sudo apt install -y nodejs npm ffmpeg python3 python3-pip espeak-ng fonts-noto-color-emoji
+python3 -m pip install --break-system-packages yt-dlp
 ffmpeg -version
 ```
 
@@ -99,25 +106,27 @@ O serviço gratuito também pode demorar cerca de um minuto para responder quand
 
 Edite `.env`: `PREFIX` pode ser `!`, `/` ou `.`. Defina `OWNER_NUMBER` com números separados por vírgula. A fila limita processamento simultâneo e tamanho de espera; downloads acima de `MAX_MEDIA_MB` são rejeitados. Arquivos de job são apagados ao terminar e a limpeza periódica remove resíduos mais antigos que `TEMP_TTL_HOURS`.
 
+`sfundo` usa `REMOVE_BG_API_KEY`; `transcrever` usa `OPENAI_API_KEY` e envia o áudio à API configurada, que pode cobrar pelo uso. Esses comandos respondem com instruções claras quando a chave não está definida. `falar` é local e usa `espeak-ng`. Os dados de lembretes, listas, aniversários e pacotes ficam em `data/`; no Render sem disco persistente, eles podem ser apagados durante reinícios.
+
 O handler ignora eventos históricos (`append`) e mensagens com mais de cinco minutos. A sessão fica em `auth_info/`; mantenha esse diretório privado e fora de backups públicos.
 
 ## Comandos
 
-| Comando | Uso |
-|---|---|
-| `!fig` / `!s` | Envie imagem/vídeo com legenda ou responda à mídia. Ex.: `!fig Pacote | Autor` |
-| `!figfull` / `!sfull` | Faz crop central preenchendo 512×512 |
-| `!figtexto` / `!ttp` | Ex.: `!figtexto Olá mundo` |
-| `!attp` | Ex.: `!attp Texto colorido` |
-| `!toimg` | Responda a uma figurinha; retorna PNG ou MP4 |
-| `!roubar` | Responda a uma figurinha: `!roubar Pacote | Autor` |
-| `!figaudio` | Vídeo curto ou imagem + áudio: tenta criar figurinha sonora de até 10 s |
-| `!tomp3` | Extrai e envia MP3. `!tomp3 ptt` envia nota de voz |
-| `!bass`, `!estourado`, `!esquilo` | Responda a áudio/vídeo para aplicar efeito e receber nota de voz |
-| `!menu` / `!ajuda` | Lista comandos, uptime, RAM e fila |
-| `!ban`, `!unban` | Dono: responda à mensagem ou mencione o usuário |
-| `!grupos` | Dono: lista grupos que já usaram um comando |
-| `!broadcast texto` | Dono: envia aos grupos ativos, limitado por `BROADCAST_MAX_GROUPS` e com intervalo |
+### Figurinhas
+
+`!s`/`!fig` (imagem, vídeo, GIF ou link público), `!figfull`, `!figaudio`, `!take`/`!roubar`, `!toimg`, `!togif`, `!ttp`/`!figtexto`, `!attp`, `!brat`, `!bratanimado`, `!bratbranco`, `!bratrosa`, `!bratpreto`, `!bratvinho`, `!bratazul`, `!sfundo`, `!redonda`, `!emojimix 😀+🔥`, `!qc`, `!pacote`, `!addpacote`, `!limparpacote`, `!wasted`, `!preso`, `!rip`, `!procurado`, `!desfoque`, `!pixel`, `!inverter`, `!cinza`, `!sepia`, `!espelho`, `!triste`, `!brilho` e `!contraste`.
+
+Para o pacote: responda a uma figurinha com `!addpacote`, repita para guardar outras e use `!pacote` para receber um ZIP com as imagens WebP. `!sfundo` requer uma chave remove.bg.
+
+### Áudio, vídeo e utilidades
+
+`!tomp3`, `!bass`, `!estourado`, `!esquilo`, `!baixar link`, `!play nome ou link`, `!playvideo nome ou link`, `!ytsearch termo`, `!falar texto`, `!transcrever` (responda a um áudio/vídeo), `!moedas`, `!converter 100 USD BRL`, `!clima cidade`, `!cep 01001000`, `!ddd 81`, `!feriados`, `!wiki termo`, `!encurtar link`, `!calc (2+3)*4`, `!signo 25/12`, `!fazernick nome`, `!tagme`, `!wame`, `!notas add texto`, `!notas`, `!notas del 1`, `!afk motivo`, `!niver 25/12`, `!aniversarios`, `!lembrete amanhã 9h texto`, `!lembretes`, `!cancelarlembrete 1`, `!lista nome`, `!vou`, `!naovou`, `!fecharlista`, `!antiapagar on|off` e `!antieditar on|off`.
+
+Downloads dependem do `yt-dlp` e aceitam domínios públicos suportados. `!transcrever` exige `OPENAI_API_KEY`; `!falar` depende do `espeak-ng`. Os comandos de transcrição e remoção de fundo são opcionais e precisam de chaves externas.
+
+### Informações e comandos do dono
+
+`!menu`/`!ajuda`, `!ping`, `!bots`, `!suporte`, `!premium`, `!apoiar` e `!conectar`. `SUPPORT_NUMBER`, `PREMIUM_URL` e `DONATION_PIX_KEY` são opcionais; sem configuração, o bot explica que a instalação pessoal não oferece esses serviços. Os controles existentes do dono são `!ban`, `!unban`, `!grupos` e `!broadcast texto`.
 
 ## Observações técnicas
 

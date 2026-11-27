@@ -128,13 +128,27 @@ export function commandSource(message, allowedKinds) {
 }
 
 export function safeCommandName(name) {
+  const normalized = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const aliases = {
-    s: 'fig',
+    s: 's', f: 's', fig: 's', figu: 's', figurinha: 's', sticker: 's', stk: 's', stiker: 's', sticke: 's', fsticker: 's', figurinhas: 's', stickers: 's',
     sfull: 'figfull',
-    ttp: 'figtexto',
-    ajuda: 'menu',
+    img: 'toimg', imagem: 'toimg', jpg: 'toimg', toimage: 'toimg', simg: 'toimg', paraimagem: 'toimg',
+    take: 'roubar', rename: 'roubar', renomear: 'roubar', wm: 'roubar', rn: 'roubar', robar: 'roubar', snome: 'roubar', roubarfig: 'roubar',
+    attp2: 'attp', attp3: 'attp', attp4: 'attp', ttp: 'figtexto', ttp2: 'figtexto', ttp3: 'figtexto', ttp4: 'figtexto',
+    bratvid: 'bratanimado', semfundo: 'sfundo', removebg: 'sfundo', removerfundo: 'sfundo', rmbg: 'sfundo', sremovebg: 'sfundo', ssf: 'sfundo', nobg: 'sfundo', tirarfundo: 'sfundo',
+    circulo: 'redonda', circle: 'redonda', circular: 'redonda', redondo: 'redonda', scircle: 'redonda',
+    mix: 'emojimix', emogimix: 'emojimix', emojismix: 'emojimix', emix: 'emojimix', misturar: 'emojimix',
+    citar: 'qc', print: 'qc', pack: 'pacote', stickerpack: 'pacote', addpack: 'addpacote',
+    cadeia: 'preso', tumulo: 'rip', wanted: 'procurado', blur: 'desfoque', embacar: 'desfoque', pixelar: 'pixel', negativo: 'inverter', pb: 'cinza', pretoebranco: 'cinza', antiga: 'sepia', espelhar: 'espelho', clarear: 'brilho',
+    tovideo: 'togif', gif: 'togif', tomp4: 'togif',
+    anotacoes: 'notas', ausente: 'afk', aniversario: 'niver', nivers: 'aniversarios',
+    download: 'baixar', dl: 'baixar', tiktok: 'baixar', tk: 'baixar', insta: 'baixar', instagram: 'baixar', ig: 'baixar', twitter: 'baixar', x: 'baixar', kwai: 'baixar', pinterest: 'baixar', facebook: 'baixar', fb: 'baixar', threads: 'baixar', video: 'baixar', tt: 'baixar', ttdl: 'baixar', tiktokdl: 'baixar', igdl: 'baixar', instadl: 'baixar', fbdl: 'baixar', twdl: 'baixar', xdl: 'baixar', pin: 'baixar', pinterestdl: 'baixar', kwaidl: 'baixar', reels: 'baixar',
+    tocar: 'play', musica: 'play', playaudio: 'play', ytmp3: 'play', pa: 'play', ytmp4: 'playvideo', ytvideo: 'playvideo', youtubevideo: 'playvideo', ytv: 'playvideo', yt: 'ytsearch', buscayt: 'ytsearch', yts: 'ytsearch', buscaryt: 'ytsearch', pesquisayt: 'ytsearch',
+    dolar: 'moedas', cotacao: 'moedas', euro: 'moedas', bitcoin: 'moedas', dolarhoje: 'moedas', eurohoje: 'moedas', conversao: 'converter', tempo: 'clima', previsao: 'clima', weather: 'clima', temperatura: 'clima', feriado: 'feriados', wikipedia: 'wiki', encurtarlink: 'encurtar', calcular: 'calc', calculadora: 'calc', conta: 'calc', calcula: 'calc', horoscopo: 'signo', tomp3: 'tomp3', mp3: 'tomp3', toaudio: 'tomp3', paraaudio: 'tomp3', tts: 'falar', voz: 'falar', fala: 'falar', transcreve: 'transcrever', ouvir: 'transcrever', legenda: 'transcrever', nick: 'fazernick', fontes: 'fazernick', letras: 'fazernick', marcarme: 'tagme', linkzap: 'wame', antidelete: 'antiapagar', antiapagadas: 'antiapagar', antiedit: 'antieditar', editadas: 'antieditar', lembrar: 'lembrete', lembra: 'lembrete', meuslembretes: 'lembretes', rmlembrete: 'cancelarlembrete',
+    presenca: 'lista', listapresenca: 'lista', euvou: 'vou', encerrarlista: 'fecharlista',
+    ajuda: 'menu', help: 'menu', comandos: 'menu', allmenu: 'menu', menucompleto: 'menu', listacomandos: 'menu', suporte: 'suporte', vip: 'premium', semdivulgacao: 'premium', vaquinha: 'apoiar', doar: 'apoiar', meubot: 'conectar', querobot: 'conectar', alugarbot: 'conectar', criarbot: 'conectar', alugar: 'conectar', pong: 'ping', speed: 'ping', velocidade: 'ping',
   };
-  return aliases[name] || name;
+  return aliases[normalized] || normalized;
 }
 
 export function ageInSeconds(message) {

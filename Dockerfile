@@ -4,7 +4,8 @@ ENV NODE_ENV=production
 WORKDIR /app
 
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends ffmpeg ca-certificates \
+  && apt-get install -y --no-install-recommends ffmpeg ca-certificates python3 python3-pip espeak-ng fonts-noto-color-emoji \
+  && pip3 install --break-system-packages --no-cache-dir yt-dlp \
   && rm -rf /var/lib/apt/lists/*
 
 COPY package.json ./

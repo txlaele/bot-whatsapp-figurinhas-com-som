@@ -4,4 +4,5 @@ auth_info/
 temp/**
 !temp/.gitkeep
 data/*.json
+data/sticker-packs/
 *.log
