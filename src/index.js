@@ -1,6 +1,6 @@
 import makeWASocket, { DisconnectReason, fetchLatestBaileysVersion, useMultiFileAuthState } from '@whiskeysockets/baileys';
 import { Boom } from '@hapi/boom';
-import qrcode from 'qrcode-terminal';
+import QRCode from 'qrcode';
 import { config } from './config/env.js';
 import { createMessageHandler } from './handlers/message-handler.js';
 import { logger } from './utils/logger.js';
@@ -20,8 +20,12 @@ let stopping = false;
 let waVersionPromise;
 let whatsappStatus = 'starting';
 let activeSocket = null;
+let currentQrSvg = null;
 
-const httpServer = startHttpServer();
+const httpServer = startHttpServer({
+  getPairingQrSvg: () => currentQrSvg,
+  getWhatsAppStatus: () => whatsappStatus,
+});
 
 await ensureDirectories();
 await Promise.all([bannedUsers.load(), groups.load()]);
@@ -94,7 +98,19 @@ async function connect() {
     void handleUpsert(sock, update).catch((error) => logger.error({ error }, 'Falha no processamento de mensagens'));
   });
   sock.ev.on('connection.update', async ({ connection, lastDisconnect, qr }) => {
-    if (qr && config.authMode === 'qr') qrcode.generate(qr, { small: true });
+    if (qr && config.authMode === 'qr') {
+      try {
+        currentQrSvg = await QRCode.toString(qr, {
+          type: 'svg',
+          errorCorrectionLevel: 'H',
+          margin: 4,
+          width: 420,
+        });
+        logger.info('QR atualizado; abra /pair com as credenciais QR_VIEW_USER e QR_VIEW_PASSWORD');
+      } catch (error) {
+        logger.error({ error }, 'Não foi possível gerar a imagem do QR; confira as dependências');
+      }
+    }
 
     if (qr && config.authMode === 'pairing' && !pairingRequested && !state.creds.registered) {
       pairingRequested = true;
@@ -109,10 +125,12 @@ async function connect() {
     if (connection === 'open') {
       reconnectAttempt = 0;
       whatsappStatus = 'connected';
+      currentQrSvg = null;
       logger.info({ user: sock.user?.id }, 'WhatsApp conectado');
     }
     if (connection === 'close') {
       whatsappStatus = 'disconnected';
+      currentQrSvg = null;
       const disconnectError = lastDisconnect?.error;
       const statusCode = disconnectError?.output?.statusCode
         || disconnectError?.statusCode

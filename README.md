@@ -21,7 +21,7 @@ bot-fig-whatsapp/
 ├── temp/                      # arquivos de trabalho; limpeza automática
 └── src/
     ├── index.js
-    ├── server.js               # HTTP /health exigido pelo Render Web Service
+    ├── server.js               # HTTP /health e página protegida /pair
     ├── commands/
     │   ├── admin.js
     │   ├── audio.js
@@ -76,7 +76,7 @@ cp .env.example .env       # Windows PowerShell: Copy-Item .env.example .env
 npm start
 ```
 
-No modo QR, escaneie o código no terminal em *WhatsApp → Aparelhos conectados*. Para código de pareamento, configure `AUTH_MODE=pairing` e `PHONE_NUMBER` com DDI + DDD + número, sem `+`, e siga o código mostrado no terminal.
+No modo QR local, abra `http://localhost:10000/pair` depois de definir `QR_VIEW_USER` e `QR_VIEW_PASSWORD`; a página é protegida por autenticação HTTP Basic. Para código de pareamento, configure `AUTH_MODE=pairing` e `PHONE_NUMBER` com DDI + DDD + número, sem `+`, e siga o código mostrado no terminal.
 
 ## Deploy como Web Service no Render
 
@@ -85,8 +85,9 @@ O projeto inclui `Dockerfile` (Node.js + FFmpeg), `render.yaml` e o servidor HTT
 1. Envie este projeto para um repositório GitHub privado ou público. Confira que `.env`, `auth_info/` e `data/*.json` não foram commitados.
 2. No Render, crie um **Blueprint** e conecte o repositório. O Render lê `render.yaml` e prepara o Web Service Docker no plano `free`.
 3. Quando solicitado, preencha `OWNER_NUMBER` com seu número no formato internacional só com dígitos (por exemplo, `5511999999999`). Não publique esse valor em repositório público.
-4. Faça o deploy e abra os logs do serviço. O QR aparece no log quando `AUTH_MODE=qr`; escaneie-o em *WhatsApp → Aparelhos conectados*. Para usar código de pareamento, configure `AUTH_MODE=pairing` e `PHONE_NUMBER` nas variáveis do serviço e faça um novo deploy.
-5. Acesse `https://NOME-DO-SERVICO.onrender.com/health`. Uma resposta JSON com `ok: true` indica que o servidor HTTP está respondendo.
+4. Em **Environment**, configure `AUTH_MODE=qr`, `QR_VIEW_USER` e `QR_VIEW_PASSWORD`. Use uma senha única e forte para a página do QR; não coloque esses dados no GitHub.
+5. Faça o deploy e abra `https://NOME-DO-SERVICO.onrender.com/pair`. O navegador pedirá usuário e senha HTTP; a página mostra o QR como imagem e atualiza sozinha. Exiba-a em outra tela e escaneie com o celular principal em *WhatsApp → Aparelhos conectados → Conectar aparelho*.
+6. Acesse `https://NOME-DO-SERVICO.onrender.com/health`. Uma resposta JSON com `ok: true` indica que o servidor HTTP está respondendo. Para usar código de pareamento em vez do QR, configure `AUTH_MODE=pairing` e `PHONE_NUMBER` nas variáveis do serviço.
 
 Se o método que você conhece usa um monitor externo para manter o serviço ativo, configure-o para fazer uma requisição HTTP real à URL `/health` em intervalos menores que 15 minutos (por exemplo, a cada 5 minutos). O endpoint existe para isso e para checagem de saúde; a checagem interna de saúde do Render é separada. No plano grátis, isso pode reduzir o sono por inatividade, mas não impede reinícios da plataforma nem garante disponibilidade contínua.
 
@@ -126,5 +127,4 @@ O handler ignora eventos históricos (`append`) e mensagens com mais de cinco mi
 - A autenticação usa `useMultiFileAuthState`, adequada para um bot simples. Para operação de produção com maior volume, substitua por armazenamento persistente próprio.
 - O handler reconhece os JIDs alternativos LID/telefone do Baileys v7 quando vêm na mensagem e consulta o mapa local de LIDs para checar dono e bloqueios.
 - Baileys é uma biblioteca não oficial baseada no protocolo WhatsApp Web. Evite automação em massa ou mensagens sem consentimento; o broadcast deste exemplo é limitado aos grupos em que o bot recebeu comandos.
-#   b o t - f i g u r i n h a s  
- 
+\n

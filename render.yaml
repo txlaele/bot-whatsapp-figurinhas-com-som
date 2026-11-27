@@ -19,3 +19,7 @@ services:
         value: "6"
       - key: OWNER_NUMBER
         sync: false
+      - key: QR_VIEW_USER
+        sync: false
+      - key: QR_VIEW_PASSWORD
+        sync: false
