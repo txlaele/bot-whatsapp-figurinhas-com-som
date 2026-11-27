@@ -301,10 +301,24 @@ export async function stickerToMp4(inputPath, outputPath) {
   });
 }
 
-export async function audioToOgg(inputPath, outputPath, filter = null, durationSeconds = null) {
-  const opts = ['-vn', '-ac 1', '-ar 48000', '-c:a libopus', '-b:a 48k', '-application voip'];
-  if (filter) opts.unshift(`-af ${filter}`);
-  if (durationSeconds) opts.unshift(`-t ${Math.min(10, durationSeconds)}`);
+export async function audioToOgg(inputPath, outputPath, filter = null, durationSeconds = null, {
+  bitrate = '48k',
+  application = 'voip',
+  fade = false,
+} = {}) {
+  const filters = [filter].filter(Boolean);
+  if (fade && durationSeconds) {
+    const fadeOutStart = Math.max(0, durationSeconds - 0.12).toFixed(3);
+    filters.push(`afade=t=in:d=0.02,afade=t=out:st=${fadeOutStart}:d=0.12`);
+  }
+
+  const opts = [
+    ...(durationSeconds ? [`-t ${Math.min(10, durationSeconds)}`] : []),
+    '-map 0:a:0', '-vn', '-sn', '-dn', '-ac 1', '-ar 48000',
+    ...(filters.length ? [`-af ${filters.join(',')}`] : []),
+    '-c:a libopus', `-b:a ${bitrate}`, `-application ${application}`,
+    '-map_metadata -1',
+  ];
   await runFfmpeg(inputPath, outputPath, { outputOptions: opts, format: 'ogg' });
 }
 

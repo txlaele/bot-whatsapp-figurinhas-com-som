@@ -90,31 +90,47 @@ async function createStreamingSidecar(audio, mediaKey, fileEncSha256) {
  */
 export async function sendSoundSticker(sock, jid, { sticker, audio, durationMs, quoted }) {
   if (!sock.user?.id) throw new Error('O socket ainda não está autenticado.');
+  if (!Buffer.isBuffer(sticker) || sticker.length === 0) throw new Error('A figurinha animada está vazia ou inválida.');
+  if (!Buffer.isBuffer(audio) || audio.length === 0) throw new Error('O áudio da figurinha está vazio ou inválido.');
+  if (!Number.isFinite(durationMs) || durationMs <= 0) throw new Error('A duração do áudio da figurinha é inválida.');
 
   const options = { upload: sock.waUploadToServer, mediaUploadTimeoutMs: 60_000 };
-  const visual = await prepareWAMessageMedia(
-    { sticker, isAnimated: true, width: 512, height: 512 },
-    options,
-  );
-  const sound = await prepareWAMessageMedia({
-    audio,
-    mimetype: 'audio/ogg; codecs=opus',
-    seconds: Math.max(1, Math.ceil(durationMs / 1000)),
-  }, options);
+  let stage = 'preparação do upload da figurinha';
+  try {
+    const visual = await prepareWAMessageMedia(
+      { sticker, isAnimated: true, width: 512, height: 512 },
+      options,
+    );
 
-  const audioMessage = sound.audioMessage;
-  if (!visual.stickerMessage || !audioMessage?.mediaKey || !audioMessage.fileEncSha256) {
-    throw new Error('O Baileys não preparou os uploads da figurinha sonora.');
+    stage = 'preparação do upload do áudio';
+    const sound = await prepareWAMessageMedia({
+      audio,
+      mimetype: 'audio/ogg; codecs=opus',
+      seconds: Math.max(1, Math.ceil(durationMs / 1000)),
+    }, options);
+
+    const audioMessage = sound.audioMessage;
+    if (!visual.stickerMessage || !audioMessage?.mediaKey || !audioMessage.fileEncSha256) {
+      throw new Error('O Baileys não preparou os uploads da figurinha sonora.');
+    }
+
+    stage = 'criação do streamingSidecar';
+    audioMessage.streamingSidecar = await createStreamingSidecar(audio, audioMessage.mediaKey, audioMessage.fileEncSha256);
+
+    stage = 'montagem do envelope de figurinha sonora';
+    const outgoing = generateWAMessageFromContent(jid, visual, { userJid: sock.user.id, quoted });
+    const content = outgoing.message;
+    if (!content?.stickerMessage || !outgoing.key?.id) throw new Error('Não consegui montar a mensagem sonora.');
+
+    content.stickerMessage.isAnimated = true;
+    content[SOUND_STICKER_BYTES] = buildSoundStickerWrapper(content.stickerMessage, audioMessage);
+    installSoundStickerEncoder();
+
+    stage = 'envio ao WhatsApp';
+    await sock.relayMessage(jid, content, { messageId: outgoing.key.id });
+    return outgoing.key.id;
+  } catch (error) {
+    const detail = error?.message || String(error);
+    throw new Error(`Falha na ${stage}: ${detail}`, { cause: error });
   }
-  audioMessage.streamingSidecar = await createStreamingSidecar(audio, audioMessage.mediaKey, audioMessage.fileEncSha256);
-
-  const outgoing = generateWAMessageFromContent(jid, visual, { userJid: sock.user.id, quoted });
-  const content = outgoing.message;
-  if (!content?.stickerMessage || !outgoing.key?.id) throw new Error('Não consegui montar a mensagem sonora.');
-
-  content.stickerMessage.isAnimated = true;
-  content[SOUND_STICKER_BYTES] = buildSoundStickerWrapper(content.stickerMessage, audioMessage);
-  installSoundStickerEncoder();
-  await sock.relayMessage(jid, content, { messageId: outgoing.key.id });
-  return outgoing.key.id;
 }

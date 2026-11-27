@@ -16,6 +16,7 @@ import {
   stickerToPng,
 } from '../utils/media.js';
 import { commandSource, mediaKind, quotedMessage } from '../utils/message.js';
+import { logger } from '../utils/logger.js';
 import { sendSoundSticker } from '../utils/sound-sticker.js';
 
 function splitPackArgs(args) {
@@ -179,7 +180,11 @@ export async function figaudio(ctx) {
     }
 
     const voicePath = join(jobDir, 'sound.ogg');
-    await audioToOgg(audioInput.path, voicePath, null, durationSeconds);
+    await audioToOgg(audioInput.path, voicePath, null, durationSeconds, {
+      bitrate: '64k',
+      application: 'audio',
+      fade: true,
+    });
     const sticker = await stickerBytesWithMetadata(webpPath, jobDir, { animated: true });
     const audio = await readFile(voicePath);
 
@@ -188,10 +193,10 @@ export async function figaudio(ctx) {
         sticker,
         audio,
         durationMs: Math.round(durationSeconds * 1000),
-        quoted: imageSource,
       });
     } catch (error) {
       // O envelope é experimental. Preserve o resultado mesmo se WhatsApp/Baileys o rejeitar.
+      logger.warn({ err: error, jid }, 'Envio nativo da figurinha com som falhou; usando fallback');
       const fallbackFailures = [];
       try {
         await sock.sendMessage(jid, { sticker, isAnimated: true });
