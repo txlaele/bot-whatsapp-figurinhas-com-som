@@ -1,8 +1,10 @@
-import { createServer } from 'node:http';
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { timingSafeEqual } from 'node:crypto';
-import { logger } from './utils/logger.js';
+import pino from 'pino';
 
-function sendJson(response, statusCode, data, headOnly = false) {
+const logger = pino({ level: process.env.LOG_LEVEL || 'info' });
+
+function sendJson(response: ServerResponse, statusCode: number, data: Record<string, unknown>, headOnly = false): void {
   const body = JSON.stringify(data);
   response.writeHead(statusCode, {
     'content-type': 'application/json; charset=utf-8',
@@ -13,7 +15,7 @@ function sendJson(response, statusCode, data, headOnly = false) {
   response.end(headOnly ? undefined : body);
 }
 
-function sendHtml(response, statusCode, html, headers = {}) {
+function sendHtml(response: ServerResponse, statusCode: number, html: string, headers: Record<string, string> = {}): void {
   response.writeHead(statusCode, {
     'content-type': 'text/html; charset=utf-8',
     'cache-control': 'no-store, no-cache, must-revalidate',
@@ -25,24 +27,26 @@ function sendHtml(response, statusCode, html, headers = {}) {
   response.end(html);
 }
 
-function hasValidBasicAuth(request, username, password) {
+function hasValidBasicAuth(request: IncomingMessage, username: string, password: string): boolean {
   const authorization = request.headers.authorization || '';
   const match = /^Basic\s+([A-Za-z0-9+/]+=*)$/i.exec(authorization);
   if (!match) return false;
 
   const expected = Buffer.from(`${username}:${password}`);
-  const supplied = Buffer.from(match[1], 'base64');
+  const supplied = Buffer.from(match[1]!, 'base64');
   return supplied.length === expected.length && timingSafeEqual(supplied, expected);
 }
 
-function pairingPage(qrSvg, whatsappStatus) {
+function pairingPage(qrSvg: string | undefined, whatsappStatus: string): string {
   const content = qrSvg
     ? `<h1>Conecte o WhatsApp</h1><p>Abra Aparelhos conectados no celular e escaneie este QR.</p><div class="qr">${qrSvg}</div><p class="hint">A página atualiza automaticamente enquanto o QR estiver ativo.</p>`
     : whatsappStatus === 'connected'
       ? '<h1>WhatsApp conectado</h1><p>O QR foi ocultado porque a sessão já está ativa.</p>'
       : whatsappStatus === 'configuration_missing'
         ? '<h1>Configure o acesso ao QR</h1><p>Defina QR_VIEW_USER e QR_VIEW_PASSWORD nas variáveis de ambiente do serviço.</p>'
-      : '<h1>Aguardando QR</h1><p>O bot ainda não recebeu um QR do WhatsApp. Esta página tentará novamente em alguns segundos.</p>';
+      : whatsappStatus === 'reconnecting'
+        ? '<h1>Reconectando ao WhatsApp</h1><p>O serviço está tentando restabelecer a conexão. Esta página tentará novamente em alguns segundos.</p>'
+        : '<h1>Aguardando QR</h1><p>O bot ainda não recebeu um QR do WhatsApp. Esta página tentará novamente em alguns segundos.</p>';
 
   return `<!doctype html>
 <html lang="pt-BR">
@@ -65,7 +69,13 @@ function pairingPage(qrSvg, whatsappStatus) {
 </html>`;
 }
 
-export function startHttpServer({ getPairingQrSvg, getWhatsAppStatus }) {
+export function startHttpServer({
+  getPairingQrSvg,
+  getWhatsAppStatus,
+}: {
+  getPairingQrSvg: () => string | undefined;
+  getWhatsAppStatus: () => string;
+}): Server {
   const server = createServer((request, response) => {
     const pathname = new URL(request.url || '/', 'http://localhost').pathname;
     if (pathname === '/pair') {
@@ -77,7 +87,7 @@ export function startHttpServer({ getPairingQrSvg, getWhatsAppStatus }) {
       const username = process.env.QR_VIEW_USER;
       const password = process.env.QR_VIEW_PASSWORD;
       if (!username || !password) {
-        sendHtml(response, 503, pairingPage(null, 'configuration_missing'));
+        sendHtml(response, 503, pairingPage(undefined, 'configuration_missing'));
         return;
       }
 
@@ -101,10 +111,7 @@ export function startHttpServer({ getPairingQrSvg, getWhatsAppStatus }) {
       return;
     }
 
-    sendJson(response, 200, {
-      ok: true,
-      service: 'bot-fig-whatsapp',
-    }, request.method === 'HEAD');
+    sendJson(response, 200, { ok: true, service: 'bot-fig-whatsapp' }, request.method === 'HEAD');
   });
 
   const port = Number(process.env.PORT || 10000);
@@ -115,6 +122,6 @@ export function startHttpServer({ getPairingQrSvg, getWhatsAppStatus }) {
   server.listen(port, '0.0.0.0', () => {
     logger.info({ port }, 'Servidor HTTP pronto');
   });
-  server.on('error', (error) => logger.error({ error }, 'Erro no servidor HTTP'));
+  server.on('error', error => logger.error({ error }, 'Erro no servidor HTTP'));
   return server;
 }

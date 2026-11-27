@@ -7,19 +7,21 @@ services:
     dockerContext: .
     healthCheckPath: /health
     envVars:
-      - key: AUTH_MODE
-        value: qr
       - key: AUTH_DIR
         value: auth_info
-      - key: PREFIX
-        value: "!"
-      - key: MAX_CONCURRENT_JOBS
-        value: "1"
-      - key: MAX_QUEUED_JOBS
-        value: "6"
+      - key: ALLOWED_NUMBERS
+        sync: false
       - key: OWNER_NUMBER
         sync: false
       - key: QR_VIEW_USER
         sync: false
       - key: QR_VIEW_PASSWORD
         sync: false
+      - key: STICKER_PACK_NAME
+        value: Figurinhas com som
+      - key: MAX_PENDING
+        value: "5"
+      - key: YTDLP_PATH
+        value: yt-dlp
+      - key: LOG_LEVEL
+        value: info

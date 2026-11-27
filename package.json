@@ -1,25 +1,59 @@
 {
   "name": "bot-fig-whatsapp",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "Bot modular de WhatsApp para figurinhas e utilidades de mídia com Baileys.",
   "type": "module",
+  "description": "Bot de WhatsApp para figurinhas animadas com som, baseado no projeto whatsapp-figurinhas-com-som.",
+  "license": "MIT",
+  "author": "Gabriel Fonseca Silva",
+  "homepage": "https://github.com/txlaele/bot-figurinhas#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/txlaele/bot-figurinhas.git"
+  },
+  "bugs": {
+    "url": "https://github.com/txlaele/bot-figurinhas/issues"
+  },
   "engines": {
-    "node": ">=20.9.0"
+    "node": ">=22.12"
   },
   "scripts": {
-    "start": "node src/index.js",
-    "dev": "node --watch src/index.js"
+    "start": "node --env-file-if-exists=.env --import tsx src/bot.ts",
+    "converter": "tsx src/cli.ts",
+    "bench": "tsx scripts/bench.ts",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@hapi/boom": "^10.0.1",
+    "@tobyg74/tiktok-api-dl": "1.3.7",
     "@whiskeysockets/baileys": "7.0.0-rc14",
-    "dotenv": "^16.6.1",
-    "fluent-ffmpeg": "2.1.3",
-    "jszip": "3.10.1",
-    "node-webpmux": "^3.2.1",
-    "pino": "^9.11.0",
-    "qrcode": "^1.5.4",
-    "sharp": "^0.35.5"
+    "instagram-url-direct": "2.0.7",
+    "pino": "10.4.0",
+    "qrcode": "1.5.4",
+    "qrcode-terminal": "0.12.0",
+    "tsx": "4.23.15",
+    "youtubei.js": "18.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.5",
+    "@types/qrcode": "1.5.5",
+    "@types/qrcode-terminal": "0.12.2",
+    "typescript": "5.9.3"
+  },
+  "keywords": [
+    "whatsapp",
+    "whatsapp-bot",
+    "figurinha",
+    "figurinhas",
+    "figurinha-com-som",
+    "sticker",
+    "sound-sticker",
+    "audio-sticker",
+    "whatsapp-sticker",
+    "baileys",
+    "ffmpeg",
+    "webp"
+  ],
+  "overrides": {
+    "uuid": "11.1.1"
   }
 }

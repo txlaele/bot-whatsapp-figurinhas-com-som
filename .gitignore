@@ -1,6 +1,7 @@
 node_modules/
 .env
 auth_info/
+sessao/
 temp/**
 !temp/.gitkeep
 data/*.json
