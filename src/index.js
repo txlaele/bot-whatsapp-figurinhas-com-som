@@ -83,7 +83,6 @@ async function connect() {
     logger,
     markOnlineOnConnect: false,
     syncFullHistory: false,
-    shouldSyncHistoryMessage: () => false,
     printQRInTerminal: false,
     browser: ['Bot Fig', 'Chrome', '1.0.0'],
   });
