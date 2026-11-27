@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: bot-fig-whatsapp
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: AUTH_MODE
+        value: qr
+      - key: AUTH_DIR
+        value: auth_info
+      - key: PREFIX
+        value: "!"
+      - key: MAX_CONCURRENT_JOBS
+        value: "1"
+      - key: MAX_QUEUED_JOBS
+        value: "6"
+      - key: OWNER_NUMBER
+        sync: false

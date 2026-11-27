@@ -1,0 +1,24 @@
+{
+  "name": "bot-fig-whatsapp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Bot modular de WhatsApp para figurinhas e utilidades de mídia com Baileys.",
+  "type": "module",
+  "engines": {
+    "node": ">=20.9.0"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js"
+  },
+  "dependencies": {
+    "@hapi/boom": "^10.0.1",
+    "@whiskeysockets/baileys": "7.0.0-rc14",
+    "dotenv": "^16.6.1",
+    "fluent-ffmpeg": "2.1.3",
+    "node-webpmux": "^3.2.1",
+    "pino": "^9.11.0",
+    "qrcode-terminal": "^0.12.0",
+    "sharp": "^0.35.5"
+  }
+}

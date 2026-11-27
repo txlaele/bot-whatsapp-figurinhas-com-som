@@ -1,0 +1,8 @@
+node_modules
+.git
+.env
+auth_info
+data/*.json
+temp/*
+!temp/.gitkeep
+npm-debug.log*
