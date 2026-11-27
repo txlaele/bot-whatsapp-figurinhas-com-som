@@ -1,4 +1,7 @@
-import { rename, rm, stat, writeFile } from 'node:fs/promises';
+import { createWriteStream } from 'node:fs';
+import { rename, rm, stat } from 'node:fs/promises';
+import { Transform } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import ffmpeg from 'fluent-ffmpeg';
@@ -36,27 +39,51 @@ export async function downloadToFile(sock, message, directory) {
   if (Number.isFinite(hintedBytes) && hintedBytes > config.maxMediaBytes) {
     throw new Error(`A mídia excede o limite de ${Math.floor(config.maxMediaBytes / 1024 / 1024)} MB.`);
   }
-  const buffer = await downloadMediaMessage(
-    message,
-    'buffer',
-    {},
-    { logger: silentLogger, reuploadRequest: (msg) => sock.updateMediaMessage(msg) },
-  );
-  if (!Buffer.isBuffer(buffer) || buffer.length === 0) throw new Error('Não consegui baixar a mídia da mensagem.');
-  if (buffer.length > config.maxMediaBytes) {
-    throw new Error(`A mídia excede o limite de ${Math.floor(config.maxMediaBytes / 1024 / 1024)} MB.`);
-  }
   const path = join(directory, `${randomUUID()}${extensionFor(message)}`);
-  await writeFile(path, buffer);
-  return { path, buffer, kind: mediaKind(message), mimetype: mimetypeOf(message) };
+  let downloadedBytes = 0;
+  const sizeLimitMessage = `A mídia excede o limite de ${Math.floor(config.maxMediaBytes / 1024 / 1024)} MB.`;
+  const sizeLimiter = new Transform({
+    transform(chunk, _encoding, callback) {
+      downloadedBytes += chunk.length;
+      if (downloadedBytes > config.maxMediaBytes) callback(new Error(sizeLimitMessage));
+      else callback(null, chunk);
+    },
+  });
+
+  try {
+    const mediaStream = await downloadMediaMessage(
+      message,
+      'stream',
+      {},
+      { logger: silentLogger, reuploadRequest: (msg) => sock.updateMediaMessage(msg) },
+    );
+    await pipeline(mediaStream, sizeLimiter, createWriteStream(path, { flags: 'wx' }));
+  } catch (error) {
+    await rm(path, { force: true }).catch(() => {});
+    if (error?.message === sizeLimitMessage) throw error;
+    throw new Error(`Não consegui baixar a mídia: ${error?.message || String(error)}`);
+  }
+
+  if (downloadedBytes === 0) {
+    await rm(path, { force: true });
+    throw new Error('Não consegui baixar a mídia da mensagem.');
+  }
+  return { path, kind: mediaKind(message), mimetype: mimetypeOf(message) };
 }
 
 export function runFfmpeg(inputPath, outputPath, { inputOptions = [], outputOptions = [], format, timeoutMs = config.processTimeoutMs } = {}) {
   return new Promise((resolve, reject) => {
     let settled = false;
-    const command = ffmpeg(inputPath).inputOptions(inputOptions).outputOptions(outputOptions).output(outputPath);
+    let killedByTimeout = false;
+    const command = ffmpeg(inputPath)
+      .inputOptions([...inputOptions, '-threads 1'])
+      .outputOptions([...outputOptions, '-threads 1', '-filter_threads 1'])
+      .output(outputPath);
     if (format) command.format(format);
-    const timer = setTimeout(() => command.kill('SIGKILL'), timeoutMs);
+    const timer = setTimeout(() => {
+      killedByTimeout = true;
+      command.kill('SIGKILL');
+    }, timeoutMs);
     const finish = (error) => {
       if (settled) return;
       settled = true;
@@ -65,7 +92,14 @@ export function runFfmpeg(inputPath, outputPath, { inputOptions = [], outputOpti
       else resolve(outputPath);
     };
     command.once('end', () => finish());
-    command.once('error', (error) => finish(new Error(`FFmpeg falhou: ${error.message}`)));
+    command.once('error', (error) => {
+      const message = killedByTimeout
+        ? `FFmpeg excedeu o limite de ${Math.ceil(timeoutMs / 1000)}s; tente uma mídia mais curta ou menor.`
+        : /SIGKILL/i.test(error.message)
+          ? 'FFmpeg foi encerrado à força (SIGKILL), provavelmente pelo limite de memória do servidor. Tente um vídeo menor e de menor resolução.'
+          : `FFmpeg falhou: ${error.message}`;
+      finish(new Error(message));
+    });
     command.run();
   });
 }
@@ -85,16 +119,16 @@ async function encodeAnimatedWebp(inputPath, outputPath, {
   fit,
   maxBytes = null,
 } = {}) {
-  const qualities = maxBytes ? [58, 48, 38, 28] : [68];
+  const qualities = maxBytes ? [48, 38, 28] : [68];
   for (const quality of qualities) {
     const candidate = maxBytes ? `${outputPath}.${quality}.candidate.webp` : outputPath;
     await runFfmpeg(inputPath, candidate, {
       inputOptions,
       outputOptions: [
         `-t ${durationSeconds}`,
-        ...(fit ? [`-vf fps=15,${fit},format=yuva420p`] : []),
+        ...(fit ? [`-vf fps=10,${fit},format=yuva420p`] : []),
         '-an', '-loop 0', '-c:v libwebp_anim', '-lossless 0', `-q:v ${quality}`,
-        '-compression_level 6', '-vsync 0',
+        '-compression_level 3', '-vsync 0',
       ],
       format: 'webp',
     });
@@ -211,7 +245,7 @@ export async function makeTextSticker(text, directory, animated = false) {
   }
   await runFfmpeg(join(directory, 'frame-%02d.png'), outputPath, {
     inputOptions: ['-framerate 8'],
-    outputOptions: ['-loop 0', '-c:v libwebp_anim', '-lossless 0', '-q:v 68', '-compression_level 6', '-vsync 0'],
+    outputOptions: ['-loop 0', '-c:v libwebp_anim', '-lossless 0', '-q:v 68', '-compression_level 3', '-vsync 0'],
     format: 'webp',
   });
   return outputPath;
@@ -236,8 +270,7 @@ function makeExifBuffer(packName, author) {
 export async function setStickerMetadata(inputPath, outputPath, packName, author) {
   const image = new WebP.Image();
   await image.load(inputPath);
-  const buffer = await image.save({ exif: makeExifBuffer(packName, author) });
-  await writeFile(outputPath, buffer);
+  await image.save(outputPath, { exif: makeExifBuffer(packName, author) });
 }
 
 export async function stickerIsAnimated(path) {
