@@ -245,6 +245,28 @@ O arquivo `.env.example` é um modelo. Em uso local, copie-o para `.env`; no Ren
 
 Serviços gratuitos podem suspender após 15 minutos sem tráfego e levar cerca de um minuto para acordar quando chegam novas requisições. Um monitor externo consultando `/health` periodicamente pode reduzir a suspensão por inatividade, mas não evita reinícios nem garante conexão contínua com o WhatsApp. Veja os limites atuais na documentação do [plano gratuito do Render](https://render.com/docs/free).
 
+### Manter o serviço ativo com UptimeRobot
+
+O UptimeRobot pode consultar a rota pública `/health` em intervalos regulares. O plano gratuito do UptimeRobot verifica a cada 5 minutos; como o Render gratuito suspende serviços após 15 minutos sem tráfego de entrada, essas consultas podem evitar a suspensão por inatividade enquanto o monitor estiver ativo. Isso não impede reinícios do Render, limites de uso, deploys ou quedas do WhatsApp. A verificação também confirma apenas que o servidor HTTP respondeu — **não confirma que o WhatsApp está conectado**. Consulte o [guia oficial de monitores](https://help.uptimerobot.com/en/articles/11358364-how-to-create-your-first-monitor-on-uptimerobot-quick-setup-guide) e os [intervalos por plano](https://help.uptimerobot.com/en/articles/11360876-what-is-a-monitoring-interval-in-uptimerobot).
+
+1. Abra [uptimerobot.com](https://uptimerobot.com/) e crie uma conta ou entre na sua.
+2. No painel, clique em **+ Add New Monitor**.
+3. Escolha o tipo **HTTP(s)**.
+4. Preencha os campos:
+
+   | Campo | Valor |
+   | --- | --- |
+   | Friendly Name | `Bot Fig - Render` |
+   | URL | `https://NOME-DO-SERVICO.onrender.com/health` |
+   | Monitoring Interval | `5 minutes` (intervalo do plano gratuito) |
+   | Alert Contacts | Seu e-mail, se quiser receber avisos de queda e recuperação. |
+
+   Troque `NOME-DO-SERVICO` pelo subdomínio real do seu Web Service. Use a rota `/health`; ela é pública e não precisa de usuário ou senha. Não use `/pair` como monitor: essa página exige autenticação.
+
+5. Clique em **Create Monitor** e aguarde a primeira checagem. O estado esperado é **UP**.
+6. Se aparecer **DOWN** logo após o serviço ter dormido, espere aproximadamente um minuto para o Render acordar e confira de novo.
+7. Para confirmar a conexão do WhatsApp, abra separadamente `https://NOME-DO-SERVICO.onrender.com/pair` e veja se aparece **WhatsApp conectado**.
+
 O sistema de arquivos do serviço gratuito é temporário: um reinício, suspensão ou novo deploy pode apagar `auth_info/`. Se isso acontecer, abra `/pair` e faça o pareamento novamente. Serviços gratuitos não aceitam disco persistente; planos compatíveis podem montar um disco em `/var/data` e usar `AUTH_DIR=/var/data/auth_info`. Veja a documentação de [discos persistentes](https://render.com/docs/disks).
 
 ## 🧰 Problemas comuns
