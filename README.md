@@ -54,23 +54,25 @@ O padrão `!som` usa os primeiros 10 segundos. Para indicar um início, use segu
 
 ## 🚀 Colocar para funcionar no Render
 
-O projeto já inclui `render.yaml` e `Dockerfile`. O Blueprint configura um Web Service Docker, instala FFmpeg e `yt-dlp`, inicia o bot e usa `/health` como verificação HTTP. O Render publica o serviço em um endereço `onrender.com`, fornece a variável `PORT` e exige que o servidor escute em `0.0.0.0` — isso já está configurado no projeto. Veja a documentação do [Render Web Services](https://render.com/docs/web-services), [Docker](https://render.com/docs/docker) e [Blueprints](https://render.com/docs/infrastructure-as-code).
+O deploy deste bot é um **Web Service com runtime Docker**. O `Dockerfile` instala FFmpeg e `yt-dlp`, inicia o bot e o servidor HTTP. O Render fornece `PORT`; o projeto já escuta nessa porta em `0.0.0.0` e usa `/health` para a verificação HTTP. Para esse caminho, use **Web Service** no painel do Render. Consulte a documentação oficial de [Web Services](https://render.com/docs/web-services) e [Docker](https://render.com/docs/docker).
 
 ### 1. Confira o repositório e a branch
 
-O código fica em [`txlaele/bot-figurinhas`](https://github.com/txlaele/bot-figurinhas), na branch `main`.
+O código fica em [`txlaele/bot-whatsapp-figurinhas-com-som`](https://github.com/txlaele/bot-whatsapp-figurinhas-com-som), na branch `main`.
 
 **Se o serviço já existe no seu Render, não crie outro serviço para a mesma sessão do WhatsApp.** Um segundo bot conectado com a mesma sessão pode derrubar a conexão. Abra o serviço que você já usa e confirme que ele está ligado a esse repositório e à branch `main`.
 
 Se ainda não existe um serviço:
 
-1. Entre no [Render Dashboard](https://dashboard.render.com/).
-2. Escolha **New → Blueprint**.
-3. Conecte sua conta GitHub, se o Render pedir.
-4. Selecione o repositório `txlaele/bot-figurinhas` e a branch `main`.
-5. Confira as configurações encontradas em `render.yaml` e crie o Blueprint.
+1. Entre no [Render Dashboard](https://dashboard.render.com/) e escolha **+ New → Web Service**.
+2. Conecte o GitHub, se o Render pedir, e selecione o repositório `txlaele/bot-whatsapp-figurinhas-com-som`.
+3. Selecione a branch `main`.
+4. Na configuração do serviço, escolha **Docker** como runtime/linguagem e deixe o Dockerfile como `./Dockerfile`.
+5. Escolha um nome e uma região. Se quiser usar o plano gratuito, selecione **Free**.
+6. Em **Advanced**, configure o health check path como `/health`.
+7. Antes do deploy, adicione as variáveis da seção seguinte e clique em **Deploy Web Service**.
 
-O Blueprint solicita os valores das variáveis marcadas como `sync: false`. Preencha-as na tela do Render; elas não ficam gravadas no GitHub.
+O Render detecta o `Dockerfile` e usa o comando `CMD` dele (`npm start`). Não precisa preencher Build Command ou Start Command personalizados. Variáveis sensíveis são configuradas no serviço, não no GitHub. Veja o fluxo oficial de [criação de Web Service](https://render.com/docs/web-services) e [deploy Docker](https://render.com/docs/docker).
 
 ### 2. Configure as variáveis do serviço
 
@@ -82,14 +84,14 @@ No Render, abra o serviço e acesse **Environment**. Configure estas variáveis:
 | `QR_VIEW_PASSWORD` | Uma senha forte e exclusiva para `/pair`. |
 | `OWNER_NUMBER` | Seu número com DDI e DDD, somente dígitos. Serve como lista permitida padrão se `ALLOWED_NUMBERS` estiver vazio. |
 | `ALLOWED_NUMBERS` | Opcional. Números autorizados separados por vírgula. Deixe vazio para usar `OWNER_NUMBER`. |
-| `AUTH_DIR` | O Blueprint define `auth_info`. Mantenha esse valor se não tiver disco persistente. |
-| `MAX_PENDING` | O Blueprint define `5`, limite de pedidos aguardando na fila. |
+| `AUTH_DIR` | Use `auth_info`, como no serviço atual. |
+| `MAX_PENDING` | Limite de pedidos aguardando na fila. Use `5` para o padrão. |
 
 Exemplo de formato para os números: `55` + DDD + número, sem `+`, espaços ou traços. Não coloque seus números ou senhas neste README, em mensagens públicas ou no GitHub.
 
 Se `ALLOWED_NUMBERS` e `OWNER_NUMBER` ficarem vazios, qualquer pessoa que mandar comando para a conta conectada poderá usar o bot. Mensagens que você enviar pela própria conta, inclusive na conversa “Você”, são aceitas.
 
-**Não defina `PORT` manualmente.** O Render fornece esse valor. O Blueprint já define o caminho de autenticação, a fila e o caminho de verificação HTTP.
+**Não defina `PORT` manualmente.** O Render fornece esse valor. O `Dockerfile` já inicia o bot e o servidor; `/health` é o caminho de verificação HTTP.
 
 ### 3. Faça o deploy
 
@@ -297,7 +299,6 @@ O sistema de arquivos do serviço gratuito é temporário: um reinício, suspens
 
 ```text
 ├── Dockerfile             imagem do Render com Node.js, FFmpeg e yt-dlp
-├── render.yaml            configuração do Blueprint do Render
 ├── .env.example           modelo das variáveis locais
 ├── src/
 │   ├── bot.ts             conexão, comandos, fila e reconexão
