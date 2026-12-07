@@ -61,7 +61,7 @@ export type StickerResult = {
  * continua do mesmo tamanho na tela.
  */
 const LADDER: readonly (readonly [number, number, number])[] = [
-  [15, 60, 512], [12, 50, 512], [10, 45, 448], [10, 35, 384], [8, 30, 320], [6, 25, 256], [5, 20, 192],
+  [15, 60, 512], [15, 50, 512], [15, 45, 448], [15, 35, 384], [15, 30, 320], [15, 25, 256], [15, 20, 192],
 ];
 
 function withMetadata(webp: Buffer, meta?: StickerMetadata): Buffer {
@@ -198,7 +198,7 @@ export async function createAnimatedSticker(input: Buffer, options: StickerOptio
       : undefined;
 
     // 1. Intermediário: enquadrado em 512, no máximo 15 quadros/s, só o trecho escolhido (até 20 s).
-    const baseFps = Math.min(15, Math.round(info.fps ?? 15)) || 15;
+    const baseFps = 15;
     await timed('decodificar', () => ffmpeg(['-loglevel', 'error', ...seekArgs(start), '-t', seconds.toFixed(3), '-i', source,
       '-map', '0:v:0', '-an', '-sn', '-dn', '-vf', framingFilter(fit, baseFps),
       '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '10', '-pix_fmt', 'yuv444p', base], 120_000)
