@@ -19,10 +19,10 @@ export const HELP_TEXT = [
   '',
   'No lugar do vídeo, dá para mandar o link: *!som <link>* ou *!fig <link>* (TikTok, Instagram ou YouTube).',
   '',
-  '⏱️ *Escolha o trecho:* *!som 0:42 <link>* começa no 0:42 e usa até 10 s. *!som 0:42-0:47 <link>* usa só esse pedaço. Vale também com vídeo enviado. No YouTube, link com tempo (?t=42) já começa nesse ponto.',
+  '⏱️ *Escolha o trecho:* *!som 0:42 <link>* começa no 0:42 e usa até 20 s. *!som 0:42-0:47 <link>* usa só esse pedaço. Vale também com vídeo enviado. No YouTube, link com tempo (?t=42) já começa nesse ponto.',
   '',
   'A figurinha preenche o quadrado cortando as sobras. Para manter a imagem inteira, use *!som inteiro* ou *!fig inteiro*.',
-  'Limites: até 10 segundos por figurinha, arquivo de até 16 MB. Vídeos mandados como documento também valem.',
+  'Limites: até 10 segundos por figurinha comum (!fig) ou 20 segundos com som (!som), arquivo de até 16 MB. Vídeos mandados como documento também valem.',
 ].join('\n');
 
 /** Trecho escolhido do vídeo, em segundos. */
