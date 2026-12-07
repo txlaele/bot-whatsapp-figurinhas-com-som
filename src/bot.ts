@@ -151,7 +151,7 @@ function clipNotice(result: StickerResult, startOffset: number, explicit: boolea
   const start = startOffset + (result.startSeconds ?? 0);
   const end = start + (result.clipSeconds ?? result.durationMs / 1000);
   if (explicit || start > 0) return `Usei o trecho de ${formatTime(start)} a ${formatTime(end)}.`;
-  if (result.trimmed) return `Usei só os primeiros ${command === 'som' ? 20 : 10} segundos. Para outro trecho, mande por exemplo *!${command === 'som' ? 'som' : 'fig'} 0:42*.`;
+  if (result.trimmed) return `Usei só os primeiros 20 segundos. Para outro trecho, mande por exemplo *!${command} 0:42*.`;
   return undefined;
 }
 
@@ -172,7 +172,7 @@ async function handle(command: Command, text: string, message: WAMessage): Promi
   if (parsedClip && 'error' in parsedClip) { await reply(message, parsedClip.error); return; }
   const linkStart = link?.platform === 'youtube' ? youtubeStart(link.url) : undefined;
   const clip = parsedClip ?? (linkStart ? { start: linkStart } : undefined);
-  const commandMaxSeconds = command === 'som' ? 20 : 10;
+  const commandMaxSeconds = 20;
   const clipSeconds = Math.min(commandMaxSeconds, clip?.seconds ?? commandMaxSeconds);
 
   const started = performance.now();
