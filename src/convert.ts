@@ -61,7 +61,7 @@ export type StickerResult = {
  * continua do mesmo tamanho na tela.
  */
 const LADDER: readonly (readonly [number, number, number])[] = [
-  [15, 60, 512], [15, 50, 512], [15, 45, 448], [15, 35, 384], [15, 30, 320], [15, 25, 256], [15, 20, 192],
+  [15, 90, 512], [15, 80, 512], [15, 70, 512], [15, 60, 512], [15, 50, 512], [15, 45, 448], [15, 35, 384], [15, 30, 320], [15, 25, 256], [15, 20, 192],
 ];
 
 function withMetadata(webp: Buffer, meta?: StickerMetadata): Buffer {
