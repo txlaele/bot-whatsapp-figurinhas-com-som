@@ -147,11 +147,11 @@ async function linkDownload(link: FoundLink, maxBytes: number, clip: LinkClip) {
 }
 
 /** Aviso sobre o trecho usado ("Usei de 0:42 a 0:52."), quando não foi o vídeo inteiro desde o começo. */
-function clipNotice(result: StickerResult, startOffset: number, explicit: boolean): string | undefined {
+function clipNotice(result: StickerResult, startOffset: number, explicit: boolean, command: Command): string | undefined {
   const start = startOffset + (result.startSeconds ?? 0);
   const end = start + (result.clipSeconds ?? result.durationMs / 1000);
   if (explicit || start > 0) return `Usei o trecho de ${formatTime(start)} a ${formatTime(end)}.`;
-  if (result.trimmed) return 'Usei só os primeiros 10 segundos. Para outro trecho, mande por exemplo *!som 0:42*.';
+  if (result.trimmed) return `Usei só os primeiros ${command === 'som' ? 20 : 10} segundos. Para outro trecho, mande por exemplo *!${command === 'som' ? 'som' : 'fig'} 0:42*.`;
   return undefined;
 }
 
@@ -172,7 +172,8 @@ async function handle(command: Command, text: string, message: WAMessage): Promi
   if (parsedClip && 'error' in parsedClip) { await reply(message, parsedClip.error); return; }
   const linkStart = link?.platform === 'youtube' ? youtubeStart(link.url) : undefined;
   const clip = parsedClip ?? (linkStart ? { start: linkStart } : undefined);
-  const clipSeconds = Math.min(MAX_SECONDS, clip?.seconds ?? MAX_SECONDS);
+  const commandMaxSeconds = command === 'som' ? 20 : 10;
+  const clipSeconds = Math.min(commandMaxSeconds, clip?.seconds ?? commandMaxSeconds);
 
   const started = performance.now();
   const steps: string[] = [];
@@ -205,7 +206,7 @@ async function handle(command: Command, text: string, message: WAMessage): Promi
       onStep: DEBUG ? (step, ms) => steps.push(`${step} ${Math.round(ms)}ms`) : undefined,
     });
     const notices: string[] = [];
-    const clipText = clipNotice(result, startOffset, !!parsedClip);
+    const clipText = clipNotice(result, startOffset, !!parsedClip, command);
     if (clipText) notices.push(clipText);
 
     let withSound = false;
