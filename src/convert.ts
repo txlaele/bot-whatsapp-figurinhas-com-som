@@ -7,7 +7,7 @@ import { addStickerMetadata, inspectWebp, type StickerMetadata } from './webp.js
 export const STICKER_SIZE = 512;
 export const MAX_STATIC_BYTES = 100_000;
 export const MAX_ANIMATED_BYTES = 500_000;
-export const MAX_SECONDS = 10;
+export const MAX_SECONDS = 20;
 export const MAX_INPUT_BYTES = 16 * 1024 * 1024;
 export const MAX_AUDIO_BYTES = 256_000;
 
@@ -30,7 +30,7 @@ export type StickerOptions = {
   withAudio?: boolean;
   /** Começa neste segundo do vídeo (padrão 0). */
   startSeconds?: number;
-  /** Duração desejada (no máximo 10 s). */
+  /** Duração desejada (no máximo 20 s). */
   maxSeconds?: number;
   /** Recebe o tempo de cada etapa, para medir desempenho. */
   onStep?: (step: string, ms: number) => void;
@@ -162,7 +162,7 @@ export async function createStaticSticker(input: Buffer, fit: FitMode = 'cortar'
 }
 
 /**
- * Vídeo/GIF → figurinha animada (WebP 512×512, em loop, até 10 s e 500 KB), opcionalmente com o áudio.
+ * Vídeo/GIF → figurinha animada (WebP 512×512, em loop, até 10 s e 500 KB), opcionalmente com o áudio (até 20 s).
  *
  * Para ser rápido mesmo com vídeos pesados:
  * 1. decodifica o vídeo uma única vez para um intermediário 512 px (e, em paralelo, extrai o áudio);
@@ -197,7 +197,7 @@ export async function createAnimatedSticker(input: Buffer, options: StickerOptio
         (error: Error) => ({ audio: undefined, silent: false, error }))
       : undefined;
 
-    // 1. Intermediário: enquadrado em 512, no máximo 15 quadros/s, só o trecho escolhido (até 10 s).
+    // 1. Intermediário: enquadrado em 512, no máximo 15 quadros/s, só o trecho escolhido (até 20 s).
     const baseFps = Math.min(15, Math.round(info.fps ?? 15)) || 15;
     await timed('decodificar', () => ffmpeg(['-loglevel', 'error', ...seekArgs(start), '-t', seconds.toFixed(3), '-i', source,
       '-map', '0:v:0', '-an', '-sn', '-dn', '-vf', framingFilter(fit, baseFps),
