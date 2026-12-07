@@ -99,7 +99,7 @@ async function download(source: WAMessage): Promise<Buffer> {
   try {
     const buffer = await retryOnce(() => downloadMediaMessage(source, 'buffer',
       { options: { signal: AbortSignal.timeout(60_000) } }, { logger, reuploadRequest: socket.updateMediaMessage }), 'Download');
-    if (buffer.length > MAX_INPUT_BYTES) throw new ConversionError('O arquivo passa de 16 MB.');
+    if (buffer.length > MAX_INPUT_BYTES) throw new ConversionError('O arquivo passa de 32 MB.');
     return buffer;
   } catch (error) {
     if (error instanceof ConversionError) throw error;
@@ -165,7 +165,7 @@ async function handle(command: Command, text: string, message: WAMessage): Promi
       : 'Mande uma foto, vídeo ou GIF com a legenda *!fig*, responda a um deles com *!fig*, ou mande *!fig <link>*.');
     return;
   }
-  if (media && media.fileLength > MAX_INPUT_BYTES) { await reply(message, 'Esse arquivo passa de 16 MB. Corte o vídeo ou mande um menor.'); return; }
+  if (media && media.fileLength > MAX_INPUT_BYTES) { await reply(message, 'Esse arquivo passa de 32 MB. Corte o vídeo ou mande um menor.'); return; }
 
   // Trecho: "!som 0:42" / "!som 0:42-0:47"; sem isso, o tempo do link do YouTube (?t=42), se houver.
   const parsedClip = parseClip(text);
