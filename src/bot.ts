@@ -1,6 +1,6 @@
 import { mkdir } from 'node:fs/promises';
 import makeWASocket, {
-  DisconnectReason, downloadMediaMessage, jidDecode, normalizeMessageContent, useMultiFileAuthState,
+  DisconnectReason, downloadMediaMessage, fetchLatestBaileysVersion, fetchLatestWaWebVersion, jidDecode, normalizeMessageContent, useMultiFileAuthState,
   type WAMessage, type WASocket,
 } from '@whiskeysockets/baileys';
 import pino from 'pino';
@@ -253,10 +253,23 @@ async function onMessage(message: WAMessage): Promise<void> {
 
 // ---------------------------------------------------------------- conexão
 
+/** O erro 405 pode ocorrer quando a versão do WhatsApp Web embutida no Baileys está desatualizada. */
+async function latestVersion(): Promise<[number, number, number] | undefined> {
+  for (const fetcher of [fetchLatestWaWebVersion, fetchLatestBaileysVersion]) {
+    try {
+      const { version, error } = await fetcher({ signal: AbortSignal.timeout(10_000) });
+      if (!error) { log(`Versão do WhatsApp Web: ${version.join('.')}`); return version; }
+    } catch { /* tenta a próxima fonte */ }
+  }
+  logError('Não consegui buscar a versão atual do WhatsApp Web; usando a embutida no Baileys.');
+  return undefined;
+}
+
 async function connect(): Promise<void> {
   await mkdir(AUTH_DIR, { recursive: true });
   const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR);
-  const current = makeWASocket({ auth: state, logger, markOnlineOnConnect: false, syncFullHistory: false });
+  const version = await latestVersion();
+  const current = makeWASocket({ auth: state, logger, markOnlineOnConnect: false, syncFullHistory: false, ...(version && { version }) });
   socket = current;
   current.ev.on('creds.update', () => { saveCreds().catch(error => logError('Não consegui salvar a sessão:', error)); });
   current.ev.on('connection.update', ({ connection, lastDisconnect, qr }) => {
