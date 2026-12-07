@@ -8,7 +8,7 @@ export const STICKER_SIZE = 512;
 export const MAX_STATIC_BYTES = 100_000;
 export const MAX_ANIMATED_BYTES = 500_000;
 export const MAX_SECONDS = 20;
-export const MAX_INPUT_BYTES = 16 * 1024 * 1024;
+export const MAX_INPUT_BYTES = 32 * 1024 * 1024;
 export const MAX_AUDIO_BYTES = 256_000;
 
 /** Espaço guardado para o bloco EXIF com nome do pacote. */
@@ -83,7 +83,7 @@ function formatSeconds(seconds: number): string {
 
 function checkInput(input: Buffer): void {
   if (!input.length) throw new ConversionError('O arquivo veio vazio.');
-  if (input.length > MAX_INPUT_BYTES) throw new ConversionError('O arquivo passa de 16 MB.');
+  if (input.length > MAX_INPUT_BYTES) throw new ConversionError('O arquivo passa de 32 MB.');
 }
 
 /** Primeira etapa: só ajusta o enquadramento (o resto fica para os degraus). */
